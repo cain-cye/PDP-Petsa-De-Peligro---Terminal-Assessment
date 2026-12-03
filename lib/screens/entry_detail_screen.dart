@@ -25,10 +25,12 @@ class EntryDetailScreen extends StatelessWidget {
                   children: [
                     Icon(
                       entry.category == 'Meal'
-                          ? Icons.restaurant_menu
+                          ? Icons.local_dining
                           : entry.category == 'Project'
                               ? Icons.folder_special
-                              : Icons.directions_bus,
+                              : entry.category == 'Commute'
+                                ? Icons.directions_bus
+                                : Icons.shopping_cart,
                       size: 56,
                       color: Theme.of(context).colorScheme.primary,
                     ),

@@ -58,6 +58,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                   DropdownMenuItem(value: 'Meal', child: Text('Dorm Meal / Carinderia')),
                   DropdownMenuItem(value: 'Project', child: Text('School Project / Printing')),
                   DropdownMenuItem(value: 'Commute', child: Text('Commute (Jeep / LRT / Bus)')),
+                  DropdownMenuItem(value: 'Others', child: Text('Other Expenses / Personal Expenses')),
                 ],
                 onChanged: (value) {
                   setState(() {

@@ -10,7 +10,7 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   // Week 16: State variables holding the dorm student's allowance and logged entries.
-  final double _dormBudget = 300.0;
+  double _dormBudget = 300.0;
   String _selectedFilter = 'All';
 
   final List<BaonEntry> _entries = [
@@ -38,27 +38,98 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   ];
 
   // Helper getters to compute totals dynamically across Meals, Projects, and Commute.
-  double get _totalSpent =>
-      _entries.fold(0.0, (sum, item) => sum + item.amount);
+    double get _totalSpent => _entries
+        .where((e) => e.isCompleted)
+        .fold(0.0, (sum, item) => sum + item.amount);
 
-  double get _remainingBudget => _dormBudget - _totalSpent;
+    double get _remainingBudget => _dormBudget - _totalSpent;
 
-  double get _mealTotal => _entries
-      .where((e) => e.category == 'Meal')
-      .fold(0.0, (sum, item) => sum + item.amount);
+    double get _mealTotal => _entries
+        .where((e) => e.isCompleted && e.category == 'Meal')
+        .fold(0.0, (sum, item) => sum + item.amount);
 
-  double get _projectTotal => _entries
-      .where((e) => e.category == 'Project')
-      .fold(0.0, (sum, item) => sum + item.amount);
+    double get _projectTotal => _entries
+        .where((e) => e.isCompleted && e.category == 'Project')
+       .fold(0.0, (sum, item) => sum + item.amount);
 
-  double get _commuteTotal => _entries
-      .where((e) => e.category == 'Commute')
-      .fold(0.0, (sum, item) => sum + item.amount);
+    double get _commuteTotal => _entries
+       .where((e) => e.isCompleted && e.category == 'Commute')
+       .fold(0.0, (sum, item) => sum + item.amount);
+
+    double get _otherTotal => _entries
+        .where((e) => e.isCompleted && e.category == 'Others')
+        .fold(0.0, (sum, item) => sum + item.amount);
+
+  String _categoryRatio(String category) {
+  final list = category == 'All'
+      ? _entries
+      : _entries.where((e) => e.category == category).toList();
+  final done = list.where((e) => e.isCompleted).length;
+  return '$done/${list.length}';
+}
+
+void _handleCategoryAction(String category, String action) {
+  setState(() {
+    bool matches(BaonEntry e) => category == 'All' || e.category == category;
+    if (action == 'check_all') {
+      for (var e in _entries.where(matches)) {
+        e.isCompleted = true;
+      }
+    } else if (action == 'uncheck_all') {
+      for (var e in _entries.where(matches)) {
+        e.isCompleted = false;
+      }
+    } else if (action == 'delete_all') {
+      _entries.removeWhere(matches);
+    }
+  });
+}
 
   List<BaonEntry> get _filteredEntries {
     if (_selectedFilter == 'All') return _entries;
     return _entries.where((e) => e.category == _selectedFilter).toList();
   }
+
+void _showTopUpDialog() {
+  final controller = TextEditingController();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Set Dorm Allowance'),
+      content: TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          prefixText: '₱ ',
+          hintText: 'Enter new budget amount',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            setState(() => _dormBudget = 0.0);
+            Navigator.pop(context);
+          },
+          child: const Text('Clear', style: TextStyle(color: Colors.red)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final amount = double.tryParse(controller.text);
+            if (amount != null && amount >= 0) {
+              setState(() => _dormBudget = amount);
+            }
+            Navigator.pop(context);
+          },
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+}
 
   /// Week 15 & 16: Navigates to '/add-entry' using pushNamed and updates state
   /// when the new BaonEntry object is returned via Navigator.pop().
@@ -112,7 +183,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final double spendRatio = (_totalSpent / _dormBudget).clamp(0.0, 1.0);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: Colors.white,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -142,8 +216,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isPeligro
-                          ? [const Color(0xFF8E0000), const Color(0xFFD32F2F)]
-                          : [const Color(0xFF1B5E20), const Color(0xFF388E3C)],
+                          ? [const Color(0xFFDC3545), const Color(0xFFB02A37)]
+                          : [const Color(0xFF059669), const Color(0xFF10B981)],
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -151,18 +225,30 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Remaining Dorm Allowance',
-                        style: TextStyle(color: Colors.white70, fontSize: 14),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '₱${_remainingBudget.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
+                      'Remaining Dorm Allowance',
+                      style: TextStyle(color: Colors.white70, fontSize: 14),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          '₱${_remainingBudget.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        IconButton(
+                          icon: const Icon(Icons.edit, color: Colors.white, size: 28),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: _showTopUpDialog,
+                        ),
+                      ],
+                    ),
                       const SizedBox(height: 12),
                       // Week 16: Simple Animated Widget smoothly animates the budget bar width.
                       ClipRRect(
@@ -176,7 +262,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             duration: const Duration(milliseconds: 400),
                             curve: Curves.easeOut,
                             width: (MediaQuery.of(context).size.width - 72) * spendRatio,
-                            color: isPeligro ? Colors.amberAccent : Colors.lightGreenAccent,
+                            color: isPeligro ? const Color(0xFFFFC107) : const Color.fromARGB(255, 10, 206, 124),
                           ),
                         ),
                       ),
@@ -195,7 +281,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: isPeligro ? Colors.amber.shade800 : Colors.teal,
+                      color: isPeligro ? const Color(0xFFFFC107) : const Color(0xFF038A52),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -217,28 +303,37 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               children: [
                 Expanded(
                   child: _SummaryMiniCard(
-                    label: 'Meals',
+                    label: 'Meals (${_categoryRatio('Meal')})',
                     amount: _mealTotal,
-                    icon: Icons.restaurant,
-                    color: Colors.orange.shade800,
+                    icon: Icons.restaurant_menu,
+                    color: const Color(0xFFFFA000),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SummaryMiniCard(
-                    label: 'Projects',
+                    label: 'Projects (${_categoryRatio('Project')})',
                     amount: _projectTotal,
                     icon: Icons.folder_special,
-                    color: Colors.blue.shade800,
+                    color: const Color(0xFF3B82F6),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _SummaryMiniCard(
-                    label: 'Commute',
+                    label: 'Commute (${_categoryRatio('Commute')})',
                     amount: _commuteTotal,
                     icon: Icons.directions_bus,
-                    color: Colors.red.shade800,
+                    color: const Color(0xFFF8716C),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryMiniCard(
+                    label: 'Others (${_categoryRatio('Others')})',
+                    amount: _otherTotal,
+                    icon: Icons.shopping_cart,
+                    color: const Color(0xFF8B5CF6),
                   ),
                 ),
               ],
@@ -247,37 +342,53 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
 
             // Week 16: GestureDetector + AnimatedContainer interactive category filter chips.
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: ['All', 'Meal', 'Project', 'Commute'].map((category) {
-                final isSelected = _selectedFilter == category;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedFilter = category;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      category,
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : Colors.black87,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: ['All', 'Meal', 'Project', 'Commute', 'Others'].map((category) {
+                        final isSelected = _selectedFilter == category;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedFilter = category),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '$category (${_categoryRatio(category)})',
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : Colors.black87,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
                     ),
                   ),
-                );
-              }).toList(),
+                ),
+
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert, color: Color(0xFF0F172A)),
+                  onSelected: (action) => _handleCategoryAction(_selectedFilter, action),
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'check_all', child: Text('Check All')),
+                    PopupMenuItem(value: 'uncheck_all', child: Text('Uncheck All')),
+                    PopupMenuItem(value: 'delete_all', child: Text('Delete All', style: TextStyle(color: Colors.red))),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
 
             // Week 17: Handling Empty States gracefully when no entries match or exist.
             Expanded(
@@ -292,7 +403,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                             errorBuilder: (_, __, ___) => Icon(
                               Icons.savings_outlined,
                               size: 64,
-                              color: Colors.grey.shade400,
+                              color: const Color(0xFF9CA3AF),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -303,7 +414,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                           const SizedBox(height: 4),
                           Text(
                             'Tap "+ Log Entry" below to split your dorm budget.',
-                            style: TextStyle(color: Colors.grey.shade600),
+                            style: TextStyle(color: const Color(0xFF9CA3AF)),
                           ),
                         ],
                       ),
@@ -313,10 +424,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       itemBuilder: (context, index) {
                         final item = _filteredEntries[index];
                         final Color badgeColor = item.category == 'Meal'
-                            ? Colors.orange.shade800
+                            ? const Color(0xFFFFA000)
                             : item.category == 'Project'
-                                ? Colors.blue.shade800
-                                : Colors.red.shade800;
+                                ? const Color(0xFF3B82F6)
+                                : item.category == 'Commute'
+                                    ? const Color(0xFFF8716C)
+                                    : const Color(0xFF8B5CF6);
+
 
                         return Card(
                           margin: const EdgeInsets.only(bottom: 10),
@@ -329,7 +443,9 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                                     ? Icons.fastfood
                                     : item.category == 'Project'
                                         ? Icons.menu_book
-                                        : Icons.directions_transit,
+                                        : item.category == 'Commute'
+                                            ? Icons.directions_transit
+                                            : Icons.shopping_bag,
                                 color: badgeColor,
                               ),
                             ),

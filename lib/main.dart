@@ -22,16 +22,22 @@ class PetsaDePeligroApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFB71C1C), // Alert crimson for "Petsa De Peligro" theme
-          secondary: const Color(0xFFFFB300), // Warm amber accent
+          seedColor: const Color(0xFF0F172A), // Deep Midnight Slate
+          secondary: const Color(0xFF10B981), // Fresh Emerald
+          surface: const Color(0xFFF8FAFC),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFB71C1C),
+          backgroundColor: Color(0xFF0F172A),
           foregroundColor: Colors.white,
           centerTitle: true,
           elevation: 0,
         ),
-      ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF0F172A),
+          foregroundColor: Colors.white,
+        ),
+      ), // ThemeData
+      
       // Week 15: Named Routes map string paths to separate screen files for structured navigation.
       initialRoute: '/',
       routes: {
